@@ -6,6 +6,7 @@ import os
 from datetime import timedelta
 
 import pytest
+import voluptuous as vol
 from homeassistant.components.http.auth import async_sign_path
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import ServiceValidationError, Unauthorized
@@ -223,6 +224,56 @@ async def test_get_presets_action(hass: HomeAssistant, hass_ws_client, monkeypat
     assert await hass.config_entries.async_unload(entry.entry_id)
     with pytest.raises(ServiceValidationError, match="Scene Studio is not set up"):
         await get_presets()
+
+
+async def test_get_preset_id_action(hass: HomeAssistant, hass_ws_client, monkeypatch, tmp_path):
+    """Look up built-in and live custom presets by name."""
+    import custom_components.scene_studio.file_utils as fu
+    import custom_components.scene_studio.custom_presets as cp
+
+    monkeypatch.setattr(fu, "CUSTOM_DIR", str(tmp_path))
+    monkeypatch.setattr(fu, "custom_presets_path", str(tmp_path / "presets.json"))
+    monkeypatch.setattr(cp, "CUSTOM_DIR", str(tmp_path))
+    monkeypatch.setattr(cp, "custom_presets_path", str(tmp_path / "presets.json"))
+    monkeypatch.setattr(cp, "USER_IMG_DIR", str(tmp_path / "assets" / "user"))
+    await setup(hass, monkeypatch)
+
+    async def lookup(name):
+        return await hass.services.async_call(
+            "scene_studio", "get_preset_id", {"name": name}, blocking=True, return_response=True
+        )
+
+    miami = [p for p in fu.PRESET_DATA["presets"] if p["name"] == "Miami"]
+    assert len(miami) > 1
+    assert await lookup("  mIaMi  ") == {"preset_id": miami[0]["id"]}
+
+    client = await hass_ws_client(hass)
+    result = await ws(client, {"type": "scene_studio/set_preset_hidden",
+                               "preset_id": miami[0]["id"], "hidden": True})
+    assert result["success"], result
+    assert await lookup("Miami") == {"preset_id": miami[0]["id"]}
+    result = await ws(client, {"type": "scene_studio/save_custom_preset", "name": "My voice preset",
+                               "bri": 200, "lights": COLORS, "image": JPEG})
+    assert result["success"], result
+    preset_id = result["result"]["preset"]["id"]
+    assert await lookup("my voice preset") == {"preset_id": preset_id}
+
+    hass.states.async_set("light.a", "off", {"supported_color_modes": ["xy"]})
+    calls = []
+    hass.services.async_register("light", "turn_on", lambda call: calls.append(call))
+    response = await lookup("My voice preset")
+    await hass.services.async_call("scene_studio", "apply_preset", {
+        "preset_id": response["preset_id"], "targets": {"entity_id": ["light.a"]},
+    }, blocking=True)
+    await hass.async_block_till_done()
+    assert calls
+
+    result = await ws(client, {"type": "scene_studio/delete_custom_preset", "preset_id": preset_id})
+    assert result["success"], result
+    with pytest.raises(ServiceValidationError, match="not found"):
+        await lookup("My voice preset")
+    with pytest.raises(vol.Invalid):
+        await lookup("  ")
 
 
 async def test_scene_order(hass: HomeAssistant, hass_ws_client, hass_read_only_access_token, monkeypatch, userdata):

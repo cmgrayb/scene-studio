@@ -1,5 +1,5 @@
 # Modified by cmgrayb (2026): opt-in expansion of grouped lights in services and scenes.
-# Modified by Copilot (2026): preset listing action.
+# Modified by Copilot (2026): preset listing and name lookup actions.
 # Modified by andrejem (2026): start_dynamic_scene accepts optional per-light
 # interval/transition ranges (interval_min/max, transition_min/max).
 # Saved scenes: save/delete/activate services and a scene platform.
@@ -22,6 +22,7 @@ import homeassistant.helpers.config_validation as cv
 import logging
 from homeassistant.core import HomeAssistant, SupportsResponse
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.service import async_register_admin_service
 from .const import *
 
@@ -515,6 +516,14 @@ async def async_setup(hass, config):
         get_data(hass)
         return {"presets": PRESET_DATA["presets"]}
 
+    async def get_preset_id(call):
+        get_data(hass)
+        name = call.data[ATTR_NAME]
+        for preset in PRESET_DATA["presets"]:
+            if preset["name"].strip().casefold() == name.casefold():
+                return {"preset_id": preset["id"]}
+        raise ServiceValidationError(f"Preset '{name}' not found.")
+
     async def delete_saved_scene(call):
         d = get_data(hass)
         scene_id = call.data.get(ATTR_DYNAMIC_SCENE_ID)
@@ -643,6 +652,14 @@ async def async_setup(hass, config):
         DOMAIN,
         SERVICE_GET_PRESETS,
         get_presets,
+        supports_response=SupportsResponse.ONLY,
+    )
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_GET_PRESET_ID,
+        get_preset_id,
+        schema=vol.Schema({vol.Required(ATTR_NAME): vol.All(cv.string, str.strip, vol.Length(min=1))}),
         supports_response=SupportsResponse.ONLY,
     )
 
