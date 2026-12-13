@@ -346,6 +346,10 @@ stop_all_dynamic_scenes:
   name: "Stop all dynamic scenes"
   description: Stops all currently running dynamic scenes and music scenes
 
+get_saved_scenes:
+  name: "Get saved scenes"
+  description: Return all saved scenes, including their IDs, in panel order.
+
 save_scene:
   name: "Save scene"
   description: Save a preset together with targets and settings as a reusable scene. Creates a scene entity.

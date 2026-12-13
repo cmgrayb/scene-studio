@@ -1,4 +1,4 @@
-# Modified by Copilot (2026): opt-in expansion of grouped lights in services and scenes.
+# Modified by Copilot (2026): opt-in group expansion and saved scene listing action.
 # Modified by andrejem (2026): start_dynamic_scene accepts optional per-light
 # interval/transition ranges (interval_min/max, transition_min/max).
 # Saved scenes: save/delete/activate services and a scene platform.
@@ -510,6 +510,10 @@ async def async_setup(hass, config):
         scene = await d.saved_scenes.async_save_scene(dict(call.data))
         return {"scene": scene}
 
+    async def get_saved_scenes(call):
+        d = get_data(hass)
+        return {"saved_scenes": d.saved_scenes.get_all()}
+
     async def delete_saved_scene(call):
         d = get_data(hass)
         scene_id = call.data.get(ATTR_DYNAMIC_SCENE_ID)
@@ -632,6 +636,13 @@ async def async_setup(hass, config):
         save_scene,
         schema=SAVE_SCENE_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL
+    )
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_GET_SAVED_SCENES,
+        get_saved_scenes,
+        supports_response=SupportsResponse.ONLY,
     )
 
     hass.services.async_register(

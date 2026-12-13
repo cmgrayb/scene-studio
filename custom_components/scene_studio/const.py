@@ -1,4 +1,4 @@
-# Modified by Copilot (2026): opt-in group expansion setting.
+# Modified by Copilot (2026): opt-in group expansion and saved scene listing action.
 # Modified by andrejem (2026): constants for per-light timing, saved scenes, room card, exclude
 # the music preset and gradient lamps.
 # Modified by bxjrke (2026): per-scene power actions for on/off-only lights.
@@ -41,6 +41,7 @@ ATTR_TRANSITION_RANGE = "transition_range"
 
 # Added by andrejem (2026): saved scenes
 SERVICE_SAVE_SCENE = "save_scene"
+SERVICE_GET_SAVED_SCENES = "get_saved_scenes"
 SERVICE_DELETE_SAVED_SCENE = "delete_saved_scene"
 SERVICE_ACTIVATE_SAVED_SCENE = "activate_saved_scene"
 SERVICE_STEP_TIME_OF_DAY_SCENE = "step_time_of_day_scene"  # (3.11) next / previous scene of a time of day scene

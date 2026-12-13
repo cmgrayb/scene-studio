@@ -87,6 +87,27 @@ Returns the stored scene, including its `id`.
 | `skip_cycle` | | Leave the scene out when [`step_room_scene`](#step_room_scene) steps through the scenes of its room (e.g. a scene only for motion light); default `false` |
 | all fields of `apply_preset` / `start_dynamic_scene` | | stored with the scene |
 
+### `get_saved_scenes`
+
+Returns all Scene Studio saved scenes in panel order. It takes no fields and requires a response:
+`saved_scenes` is a list of stored scenes, each including `id` and `name` (an empty list if there
+are no scenes). The `id` is the one accepted by `activate_saved_scene`, not the scene entity ID.
+
+For example, in a script, activate the first scene named "Evening":
+
+```yaml
+sequence:
+  - action: scene_studio.get_saved_scenes
+    response_variable: result
+  - variables:
+      matches: "{{ result.saved_scenes | selectattr('name', 'eq', 'Evening') | list }}"
+  - if: "{{ matches | count > 0 }}"
+    then:
+      - action: scene_studio.activate_saved_scene
+        data:
+          id: "{{ matches[0].id }}"
+```
+
 ### `activate_saved_scene`
 
 Same as turning on the scene entity.
