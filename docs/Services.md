@@ -39,6 +39,29 @@ sequence:
             area_id: living_room
 ```
 
+### `get_preset_id`
+
+Finds a built-in or custom preset by name, including hidden presets. The required `name` field is
+matched exactly, ignoring case and surrounding whitespace. If several presets share a name, the
+first in the `get_presets` list is returned. An unknown or empty name produces an error.
+
+The action requires a response: `preset_id` contains the ID to pass to `apply_preset` or
+`start_dynamic_scene`. As with `get_presets`, Time of day is a special preset that cannot be
+applied directly.
+
+```yaml
+sequence:
+  - action: scene_studio.get_preset_id
+    data:
+      name: Relax
+    response_variable: result
+  - action: scene_studio.apply_preset
+    data:
+      preset_id: "{{ result.preset_id }}"
+      targets:
+        area_id: living_room
+```
+
 ### `apply_preset`
 
 Applies a preset once.
