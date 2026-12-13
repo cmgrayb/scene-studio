@@ -6,14 +6,38 @@ target picker of Home Assistant 2026.11 writes it ([Lights of a scene](Lights%20
 HA and Zigbee2MQTT groups are normally resolved to their members; `expand_groups` additionally
 expands Hue rooms/zones and HA groups with hidden members. Groups in `keep_groups` stay together.
 See [Lights of a scene](Lights%20of%20a%20scene.md#hue-rooms-and-zones). Preset IDs are listed in the
-[preset overview](../custom_components/scene_studio/assets/Readme.md); IDs of presets made in the
-panel are shown in `userdata/custom/presets.json`.
+[preset overview](../custom_components/scene_studio/assets/Readme.md); the `get_presets` action
+lists built-in and custom presets with their IDs.
 Hidden presets (no longer shown in the panel) keep working with their ID.
 The preset **Music** (`b1c7e3d2-2f4a-4c39-9d7e-6a1f0c5e8b42`) takes the colors of the album cover
 that is playing in the room of the lights; without music, `apply_preset` and `start_dynamic_scene`
 do nothing with it ([music scenes](Music%20scenes.md)).
 
 ## Apply presets
+
+### `get_presets`
+
+Returns all built-in and custom presets, including hidden presets that still work by ID. It takes no
+fields and requires a response: `presets` is a list of preset objects, each including `id` and `name`.
+Temporary music cover palettes are not included. The special Time of day preset is used for saved
+scenes and cannot be applied directly.
+
+For example, in a script, apply the first preset named "Relax":
+
+```yaml
+sequence:
+  - action: scene_studio.get_presets
+    response_variable: result
+  - variables:
+      matches: "{{ result.presets | selectattr('name', 'eq', 'Relax') | list }}"
+  - if: "{{ matches | count > 0 }}"
+    then:
+      - action: scene_studio.apply_preset
+        data:
+          preset_id: "{{ matches[0].id }}"
+          targets:
+            area_id: living_room
+```
 
 ### `apply_preset`
 
@@ -86,27 +110,6 @@ Returns the stored scene, including its `id`.
 | `daytime` | | Only for the preset Time of day: the ID of a saved scene for `day`, `dusk` and `night` (and for your own time windows, by their ID), and `follow` (change with the time of day while the lights are on; default `false`) – see [Time of day scenes](Time%20of%20day.md) |
 | `skip_cycle` | | Leave the scene out when [`step_room_scene`](#step_room_scene) steps through the scenes of its room (e.g. a scene only for motion light); default `false` |
 | all fields of `apply_preset` / `start_dynamic_scene` | | stored with the scene |
-
-### `get_saved_scenes`
-
-Returns all Scene Studio saved scenes in panel order. It takes no fields and requires a response:
-`saved_scenes` is a list of stored scenes, each including `id` and `name` (an empty list if there
-are no scenes). The `id` is the one accepted by `activate_saved_scene`, not the scene entity ID.
-
-For example, in a script, activate the first scene named "Evening":
-
-```yaml
-sequence:
-  - action: scene_studio.get_saved_scenes
-    response_variable: result
-  - variables:
-      matches: "{{ result.saved_scenes | selectattr('name', 'eq', 'Evening') | list }}"
-  - if: "{{ matches | count > 0 }}"
-    then:
-      - action: scene_studio.activate_saved_scene
-        data:
-          id: "{{ matches[0].id }}"
-```
 
 ### `activate_saved_scene`
 
