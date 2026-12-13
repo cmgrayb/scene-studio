@@ -8,7 +8,7 @@ from datetime import timedelta
 import pytest
 from homeassistant.components.http.auth import async_sign_path
 from homeassistant.core import Context, HomeAssistant
-from homeassistant.exceptions import Unauthorized
+from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.setup import async_setup_component
 
 from .test_custom_presets import setup, userdata, ws  # noqa: F401  (fixture and helpers)
@@ -169,6 +169,55 @@ async def test_service_activation_is_recorded(hass: HomeAssistant, monkeypatch, 
     await hass.services.async_call("scene_studio", "activate_saved_scene",
                                    {"id": ids["Aurora"], "targets": {"entity_id": ["light.a"]}}, blocking=True)
     assert hass.states.get("scene.aurora").state == "unknown"
+
+
+async def test_get_saved_scenes_action(hass: HomeAssistant, monkeypatch, tmp_path):
+    """List current scenes in panel order and use a returned ID to activate one."""
+    import custom_components.scene_studio.file_utils as fu
+    from custom_components.scene_studio.data import find_data
+
+    monkeypatch.setattr(fu, "CUSTOM_DIR", str(tmp_path))
+    monkeypatch.setattr(fu, "custom_presets_path", str(tmp_path / "presets.json"))
+    await setup(hass, monkeypatch)
+
+    async def get_scenes():
+        return await hass.services.async_call(
+            "scene_studio", "get_saved_scenes", {}, blocking=True, return_response=True
+        )
+
+    assert await get_scenes() == {"saved_scenes": []}
+    hass.states.async_set("light.a", "off", {"supported_color_modes": ["xy"]})
+    hass.services.async_register("light", "turn_on", lambda call: None)
+    builtin = next(p for p in fu.PRESET_DATA["presets"] if not p.get("custom"))
+    scenes = []
+    for name in ("Alpha", "Beta"):
+        result = await hass.services.async_call("scene_studio", "save_scene", {
+            "name": name, "preset_id": builtin["id"], "targets": {"entity_id": ["light.a"]},
+        }, blocking=True, return_response=True)
+        scenes.append(result["scene"])
+
+    store = find_data(hass).saved_scenes
+    await store.async_set_order([scenes[1]["id"], scenes[0]["id"]])
+    response = await get_scenes()
+    assert [(s["id"], s["name"]) for s in response["saved_scenes"]] == [
+        (scenes[1]["id"], "Beta"), (scenes[0]["id"], "Alpha"),
+    ]
+    assert response["saved_scenes"][0]["preset_id"] == builtin["id"]
+    await hass.async_block_till_done()
+    await hass.services.async_call(
+        "scene_studio", "activate_saved_scene", {"id": response["saved_scenes"][0]["id"]}, blocking=True
+    )
+    assert hass.states.get("scene.beta").state != "unknown"
+    await hass.services.async_call(
+        "scene_studio", "delete_saved_scene", {"id": scenes[1]["id"]}, blocking=True
+    )
+    assert [s["id"] for s in (await get_scenes())["saved_scenes"]] == [scenes[0]["id"]]
+    entry = hass.config_entries.async_entries("scene_studio")[0]
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    assert [s["id"] for s in (await get_scenes())["saved_scenes"]] == [scenes[0]["id"]]
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    with pytest.raises(ServiceValidationError, match="Scene Studio is not set up"):
+        await get_scenes()
 
 
 async def test_scene_order(hass: HomeAssistant, hass_ws_client, hass_read_only_access_token, monkeypatch, userdata):

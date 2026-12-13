@@ -41,6 +41,7 @@ ATTR_TRANSITION_RANGE = "transition_range"
 
 # Added by andrejem (2026): saved scenes
 SERVICE_SAVE_SCENE = "save_scene"
+SERVICE_GET_SAVED_SCENES = "get_saved_scenes"
 SERVICE_DELETE_SAVED_SCENE = "delete_saved_scene"
 SERVICE_ACTIVATE_SAVED_SCENE = "activate_saved_scene"
 SERVICE_STEP_TIME_OF_DAY_SCENE = "step_time_of_day_scene"  # (3.11) next / previous scene of a time of day scene
