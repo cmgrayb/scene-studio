@@ -1,4 +1,5 @@
 # Modified by cmgrayb (2026): opt-in expansion of grouped lights in services and scenes.
+# Modified by Copilot (2026): preset listing action.
 # Modified by andrejem (2026): start_dynamic_scene accepts optional per-light
 # interval/transition ranges (interval_min/max, transition_min/max).
 # Saved scenes: save/delete/activate services and a scene platform.
@@ -36,7 +37,7 @@ from .optional_lights import OptionalLights, split_optional
 from .migrate import async_import_scene_presets
 from .daytime import Daytime, is_daytime_scene
 from .music_scenes import MusicScenes, AUTO_START_OPTIONS, AUTO_START_NEVER, runtime_preset_id, is_music_scene
-from .file_utils import RUNTIME_PRESETS
+from .file_utils import PRESET_DATA, RUNTIME_PRESETS
 from .gradient import GradientLights
 from .soft_fade import SoftFade
 from . import room_cycle
@@ -510,9 +511,9 @@ async def async_setup(hass, config):
         scene = await d.saved_scenes.async_save_scene(dict(call.data))
         return {"scene": scene}
 
-    async def get_saved_scenes(call):
-        d = get_data(hass)
-        return {"saved_scenes": d.saved_scenes.get_all()}
+    async def get_presets(call):
+        get_data(hass)
+        return {"presets": PRESET_DATA["presets"]}
 
     async def delete_saved_scene(call):
         d = get_data(hass)
@@ -640,8 +641,8 @@ async def async_setup(hass, config):
 
     hass.services.async_register(
         DOMAIN,
-        SERVICE_GET_SAVED_SCENES,
-        get_saved_scenes,
+        SERVICE_GET_PRESETS,
+        get_presets,
         supports_response=SupportsResponse.ONLY,
     )
 

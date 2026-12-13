@@ -48,7 +48,6 @@ The scene editor shows the entity ID with a **Copy** button (*Use in automations
 | Service                              | Fields                                                                                                  |
 |--------------------------------------|---------------------------------------------------------------------------------------------------------|
 | `scene_studio.save_scene`           | `name`, `preset_id`, `targets`, optional `id` (overwrite), `dynamic`, `exclude`, `keep_groups`, `optional`, `light_brightness` and all fields of `apply_preset` / `start_dynamic_scene` |
-| `scene_studio.get_saved_scenes`     | No fields; returns saved scenes and their IDs in panel order                                            |
 | `scene_studio.activate_saved_scene` | `id`, optional `dynamic` (override the saved mode), optional `targets` (apply to other lights)         |
 | `scene_studio.delete_saved_scene`   | `id` (also removes the scene entity)                                                                    |
 
@@ -60,9 +59,7 @@ With `targets`, `activate_saved_scene` applies the scene to other lights – use
 [lamp modes](Lamp%20modes.md).
 
 `save_scene` returns the stored scene (including its `id`) as response.
-`get_saved_scenes` returns the scenes and their IDs for use with `activate_saved_scene`; see
-[Services](Services.md#get_saved_scenes) for an example. The websocket command
-`scene_studio/get_saved_scenes` also lists all saved scenes.
+The websocket command `scene_studio/get_saved_scenes` lists all saved scenes.
 All fields: [Services](Services.md).
 
 ## Example
